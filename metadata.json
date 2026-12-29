@@ -1,0 +1,6 @@
+{
+  "name": "SpendWise AI",
+  "description": "AI-native creator campaign planning platform powered by trained ML performance prediction, multi-agent intelligence, anomaly auditing, and constrained budget optimization.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

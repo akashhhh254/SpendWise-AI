@@ -16,7 +16,7 @@ function getClient(): GoogleGenAI | null {
   });
 }
 
-function withTimeout<T>(promise: Promise<T>, ms = 8000): Promise<T> {
+function withTimeout<T>(promise: Promise<T>, ms = 4000): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error('Gemini request timed out')), ms);
     promise
@@ -234,7 +234,7 @@ export async function parseCampaignBriefWithAI(rawPrompt: string): Promise<Campa
         },
         },
       }),
-      8000
+      4000
     );
 
     const text = interaction.output_text?.trim();
@@ -405,7 +405,7 @@ export async function parseWhatIfInstruction(
             },
           },
         }),
-        8000
+        4000
       );
       const text = interaction.output_text?.trim();
       if (text) {

@@ -201,7 +201,7 @@ export function orchestrateCampaignAnalysis(
 
   rawScored.sort((a, b) => b.compositeScore - a.compositeScore);
 
-  const recommendations = rawScored.map((rec, idx) => {
+  const tagged: CreatorRecommendation[] = rawScored.map((rec) => {
     let status: CreatorRecommendation['status'] = 'Alternative';
     let exclusionOrDowngradeReason: string | undefined;
 
@@ -214,8 +214,6 @@ export function orchestrateCampaignAnalysis(
     ) {
       status = 'Downgraded';
       exclusionOrDowngradeReason = `Downgraded by Campaign Auditor: ${rec.audit.riskIndicators[0] ?? 'Elevated anomaly score requires manual verification.'}`;
-    } else if (idx < 8 && rec.audienceRelevanceScore >= 58) {
-      status = 'Recommended';
     } else if (rec.audienceRelevanceScore < 52) {
       status = 'Downgraded';
       exclusionOrDowngradeReason = `Low audience relevance (${rec.audienceRelevanceScore}/100) for ${brief.productCategory} targeting ${brief.ageRange}.`;
@@ -223,11 +221,33 @@ export function orchestrateCampaignAnalysis(
 
     return {
       ...rec,
-      rank: idx + 1,
       status,
       exclusionOrDowngradeReason,
     };
   });
+
+  // Promote top 8 clean, relevant creators to Recommended
+  let recommendedCount = 0;
+  for (const rec of tagged) {
+    if (rec.status === 'Alternative' && rec.audienceRelevanceScore >= 58 && recommendedCount < 8) {
+      rec.status = 'Recommended';
+      recommendedCount++;
+    }
+  }
+
+  const tierOrder: Record<CreatorRecommendation['status'], number> = {
+    Recommended: 0,
+    Alternative: 1,
+    Downgraded: 2,
+    Excluded: 3,
+  };
+
+  const recommendations = tagged
+    .sort((a, b) => tierOrder[a.status] - tierOrder[b.status] || b.compositeScore - a.compositeScore)
+    .map((rec, idx) => ({
+      ...rec,
+      rank: idx + 1,
+    }));
 
   // Optimize budget allocation using the real recommendation set
   const budgetPlan = optimizeCampaignBudget({

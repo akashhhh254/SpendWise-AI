@@ -1017,6 +1017,7 @@ class SpendWiseMLEngine {
 
     const commentToLikeArr = clean.map((p) => p.comments / Math.max(1, p.likes));
     const avgCommentToLike = mean(commentToLikeArr);
+    const recentCommentToLike = mean(commentToLikeArr.slice(-12));
 
     const missingSharePct = Number(
       ((rawPosts.filter((p) => p.shares === null).length / Math.max(1, rawPosts.length)) * 100).toFixed(1)
@@ -1040,22 +1041,22 @@ class SpendWiseMLEngine {
       );
     }
 
-    if (avgCommentToLike < 0.014) {
-      anomalyScore += 0.28;
+    if (recentCommentToLike < 0.015 || avgCommentToLike < 0.015) {
+      anomalyScore += 0.48;
       indicators.push(
-        `Low comment-to-like depth (${(avgCommentToLike * 100).toFixed(2)}% vs typical 4–7% range), suggesting shallow viewer discussion relative to likes.`
+        `Low recent comment-to-like depth (${(recentCommentToLike * 100).toFixed(2)}% vs typical 4–7% range), suggesting shallow viewer discussion relative to likes.`
       );
     }
 
-    if (viewVolatilityCv > 0.52) {
-      anomalyScore += Math.min(0.29, (viewVolatilityCv - 0.42) * 0.7);
+    if (viewVolatilityCv > 0.5) {
+      anomalyScore += Math.min(0.42, 0.24 + (viewVolatilityCv - 0.5) * 0.9);
       indicators.push(
         `High post-to-post view volatility (CV ${viewVolatilityCv.toFixed(2)}), making expected campaign reach harder to guarantee.`
       );
     }
 
     if (missingSharePct > 25) {
-      anomalyScore += 0.22;
+      anomalyScore += Math.min(0.4, 0.24 + (missingSharePct - 25) * 0.003);
       indicators.push(
         `Partial historical reporting (${missingSharePct}% missing share/save metrics); metrics were median-imputed prior to prediction.`
       );
@@ -1064,6 +1065,15 @@ class SpendWiseMLEngine {
     if (Math.abs(recentLikeToView - avgLikeToView) / Math.max(0.01, avgLikeToView) > 0.35) {
       anomalyScore += 0.16;
       indicators.push('Sharp recent shift in engagement ratio compared with creator’s earlier 12-month history.');
+    }
+
+    if (
+      avgCommentToLike > 0 &&
+      Math.abs(recentCommentToLike - avgCommentToLike) / avgCommentToLike > 0.45 &&
+      recentCommentToLike < avgCommentToLike
+    ) {
+      anomalyScore += 0.18;
+      indicators.push('Sharp recent drop in comment-to-like ratio compared with earlier post history.');
     }
 
     anomalyScore = Number(Math.min(0.95, Math.max(0.05, anomalyScore)).toFixed(2));
